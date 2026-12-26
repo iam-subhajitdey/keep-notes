@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keep Clone — Notes</title>
+<meta name="description" content="A Google Keep-style notes app with folders, images and audio. Runs on any static host, saves locally and syncs to your Google Drive.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f9ab00'/%3E%3Cpath d='M20 12h24v40l-6-5-6 5-6-5-6 5z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14"/><path d="M20 12h24v40l-6-5-6 5-6-5-6 5z" class="brand-paper"/></svg>
+      </span>
+      <div>
+        <h1>Keep Clone</h1>
+        <p>Notes, folders, photos &amp; voice</p>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-new" id="newNoteBtn" type="button">＋ New note</button>
+
+    <nav class="filters" aria-label="Note views">
+      <button class="filter is-active" data-view="all" type="button">🗒️ All notes <span class="count" id="countAll">0</span></button>
+      <button class="filter" data-view="unfiled" type="button">📥 Unfiled <span class="count" id="countUnfiled">0</span></button>
+      <button class="filter" data-view="pinned" type="button">📌 Pinned <span class="count" id="countPinned">0</span></button>
+      <button class="filter" data-view="reminders" type="button">⏰ Reminders <span class="count" id="countReminders">0</span></button>
+      <button class="filter" data-view="archived" type="button">🗄️ Archive <span class="count" id="countArchived">0</span></button>
+      <button class="filter" data-view="trashed" type="button">🗑️ Trash <span class="count" id="countTrashed">0</span></button>
+    </nav>
+
+    <div class="folders-box">
+      <div class="box-head">
+        <h2>Folders</h2>
+        <button class="btn btn-small" id="newFolderBtn" type="button">＋ Folder</button>
+      </div>
+      <div class="folder-list" id="folderList"></div>
+    </div>
+
+    <div class="tags-box">
+      <h2>Labels</h2>
+      <div class="tag-cloud" id="tagCloud"><span class="muted small">No labels yet</span></div>
+    </div>
+
+    <div class="sync-card" id="syncCard">
+      <div class="sync-head">
+        <span class="sync-dot" id="syncDot" aria-hidden="true"></span>
+        <strong>Google Drive</strong>
+      </div>
+      <p class="sync-status" id="syncStatus">Checking setup…</p>
+      <div class="sync-actions">
+        <button class="btn btn-small btn-primary" id="driveSignInBtn" type="button">Sign in with Google</button>
+        <button class="btn btn-small" id="driveSyncBtn" type="button" hidden>Sync now</button>
+        <button class="btn btn-small btn-ghost" id="driveSignOutBtn" type="button" hidden>Sign out</button>
+      </div>
+      <p class="muted small" id="syncHint"></p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="searchInput" type="search" placeholder="Search notes, labels, folders…" autocomplete="off" aria-label="Search notes">
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="viewToggleBtn" type="button" title="Toggle grid / list view" aria-label="Toggle grid or list view">▦</button>
+        <button class="icon-btn" id="themeToggleBtn" type="button" title="Toggle light / dark mode" aria-label="Toggle light or dark mode">◐</button>
+        <button class="btn btn-primary btn-new-mobile" id="newNoteBtnMobile" type="button">＋ New</button>
+      </div>
+    </header>
+
+    <div class="mobile-filters" id="mobileFilters" role="tablist" aria-label="Note views">
+      <button class="chip is-active" data-view="all" type="button">All</button>
+      <button class="chip" data-view="unfiled" type="button">Unfiled</button>
+      <button class="chip" data-view="pinned" type="button">Pinned</button>
+      <button class="chip" data-view="reminders" type="button">Reminders</button>
+      <button class="chip" data-view="archived" type="button">Archive</button>
+      <button class="chip" data-view="trashed" type="button">Trash</button>
+      <select id="mobileFolderSelect" class="mobile-folder-select" aria-label="Filter by folder"></select>
+      <button class="chip" id="newFolderBtnMobile" type="button">＋ Folder</button>
+    </div>
+
+    <div class="setup-banner" id="setupBanner" hidden>
+      <div>
+        <strong>Google Drive sync isn’t set up yet.</strong>
+        Notes, folders, images and audio save on this device. To sync them to your Drive,
+        add your own Google OAuth Client ID in <code>config.js</code> — the README walks you through it in a few minutes.
+      </div>
+      <button class="banner-close" id="setupBannerClose" type="button" aria-label="Dismiss">×</button>
+    </div>
+
+    <div class="mobile-sync" id="mobileSync">
+      <span class="sync-dot" id="mSyncDot" aria-hidden="true"></span>
+      <span class="mobile-sync-text" id="mSyncStatus">Google Drive</span>
+      <button class="btn btn-small btn-primary" id="mDriveSignInBtn" type="button">Sign in</button>
+      <button class="btn btn-small" id="mDriveSyncBtn" type="button" hidden>Sync now</button>
+      <button class="btn btn-small btn-ghost" id="mDriveSignOutBtn" type="button" hidden>Sign out</button>
+    </div>
+
+    <section class="notes-area">
+      <div class="notes-head">
+        <h2 id="notesHeading">All notes</h2>
+        <span class="muted small" id="notesMeta"></span>
+      </div>
+      <div class="notes-grid" id="notesGrid"></div>
+      <div class="empty" id="emptyState" hidden>
+        <div class="empty-art" aria-hidden="true">✎</div>
+        <h3 id="emptyTitle">No notes yet</h3>
+        <p id="emptyText">Create your first note — it saves automatically on this device.</p>
+        <button class="btn btn-primary" id="emptyNewBtn" type="button">＋ New note</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="editor-backdrop" id="editorBackdrop" hidden>
+  <section class="editor" id="editor" role="dialog" aria-modal="true" aria-labelledby="editorTitleLabel">
+    <div class="editor-top">
+      <span class="editor-saved muted small" id="editorSaved">Saved</span>
+      <div class="editor-top-actions">
+        <button class="btn btn-small" id="previewToggleBtn" type="button">Preview</button>
+        <button class="btn btn-small btn-primary" id="editorDoneBtn" type="button">Done</button>
+      </div>
+    </div>
+
+    <div class="editor-attachments" id="editorAttachments"></div>
+
+    <label class="sr-only" id="editorTitleLabel" for="editorTitle">Note title</label>
+    <input id="editorTitle" class="editor-title" type="text" placeholder="Title" autocomplete="off">
+
+    <div class="editor-meta-row">
+      <label class="meta-field">Folder
+        <select id="editorFolder" aria-label="Folder"></select>
+      </label>
+      <label class="meta-field">Reminder
+        <span class="reminder-wrap">
+          <input id="editorReminder" type="datetime-local" aria-label="Reminder date and time">
+          <button class="btn btn-small btn-ghost" id="clearReminderBtn" type="button" title="Clear reminder">Clear</button>
+        </span>
+      </label>
+    </div>
+    <div class="editor-meta-row">
+      <input id="editorTags" class="editor-tags" type="text" placeholder="Labels, separated by commas" autocomplete="off" aria-label="Labels, separated by commas">
+      <span class="muted small" id="wordCount">0 words</span>
+    </div>
+
+    <div class="format-bar" aria-label="Formatting and attachments">
+      <button type="button" data-format="bold" title="Bold"><strong>B</strong></button>
+      <button type="button" data-format="italic" title="Italic"><em>I</em></button>
+      <button type="button" data-format="heading" title="Heading">H</button>
+      <button type="button" data-format="checklist" title="Checklist">☑</button>
+      <button type="button" data-format="bullet" title="Bullet list">•</button>
+      <span class="format-sep" aria-hidden="true"></span>
+      <button type="button" id="addImageBtn" title="Add image">🖼️ Image</button>
+      <button type="button" id="addAudioBtn" title="Add audio file">🎵 Audio</button>
+      <button type="button" id="recordBtn" title="Record a voice note">🎙️ Record</button>
+      <span class="record-status muted small" id="recordStatus" hidden></span>
+    </div>
+    <input id="imageFileInput" type="file" accept="image/*" multiple hidden>
+    <input id="audioFileInput" type="file" accept="audio/*" multiple hidden>
+
+    <label class="sr-only" for="editorBody">Note body</label>
+    <textarea id="editorBody" class="editor-body" placeholder="Take a note…  Tip: use - [ ] for checklists, **bold**, # headings. Drop or paste images here."></textarea>
+    <div id="editorPreview" class="editor-preview markdown" hidden></div>
+    <p class="drop-hint muted small">Tip: drag &amp; drop images or audio files onto this editor, or paste an image from your clipboard.</p>
+
+    <div class="editor-bottom">
+      <div class="colour-row" id="colourRow" aria-label="Note colour"></div>
+      <div class="editor-actions">
+        <button class="btn btn-small" id="editorPinBtn" type="button">Pin</button>
+        <button class="btn btn-small" id="editorArchiveBtn" type="button">Archive</button>
+        <button class="btn btn-small" id="editorDuplicateBtn" type="button">Duplicate</button>
+        <button class="btn btn-small btn-danger" id="editorDeleteBtn" type="button">Trash</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Close image">×</button>
+  <img id="lightboxImg" alt="Note image, full size">
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
